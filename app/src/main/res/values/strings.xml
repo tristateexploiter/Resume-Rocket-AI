@@ -1,0 +1,16 @@
+<resources>
+    <string name="app_name">ResumeRocket AI</string>
+    <string name="tagline_truthful">Grounded in your real experience — never fabricated.</string>
+    <string name="sign_in_google">Sign in with Google</string>
+    <string name="sign_out">Sign out</string>
+    <string name="nav_dashboard">Home</string>
+    <string name="nav_resumes">Resumes</string>
+    <string name="nav_ats">ATS Scan</string>
+    <string name="nav_cover_letters">Letters</string>
+    <string name="action_new_resume">New Resume</string>
+    <string name="action_tailor_job">Tailor for Job</string>
+    <string name="action_run_ats">Scan ATS Match</string>
+    <string name="action_write_letter">Cover Letter</string>
+    <string name="action_export_pdf">Save PDF</string>
+    <string name="action_share_pdf">Share PDF</string>
+</resources>

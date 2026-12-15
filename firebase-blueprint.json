@@ -1,0 +1,145 @@
+{
+  "entities": {
+    "Resume": {
+      "title": "Resume",
+      "description": "User-authored master or job-tailored resume document.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Resume document label." },
+        "fullName": { "type": "string", "description": "Candidate full name." },
+        "headline": { "type": "string", "description": "Professional headline or target title." },
+        "email": { "type": "string", "description": "Contact email address." },
+        "phone": { "type": "string", "description": "Contact phone number." },
+        "location": { "type": "string", "description": "City and state or country." },
+        "links": { "type": "string", "description": "Portfolio, GitHub, or LinkedIn URLs." },
+        "summary": { "type": "string", "description": "Professional summary grounded in real experience." },
+        "skills": { "type": "array", "description": "Bounded list of verified candidate skills." },
+        "experiences": { "type": "array", "description": "List of employment history entries." },
+        "education": { "type": "array", "description": "List of education entries." },
+        "certifications": { "type": "array", "description": "List of verified certifications." },
+        "templateId": {
+          "type": "string",
+          "enum": ["CLASSIC_EXECUTIVE", "MODERN_SLATE", "MINIMAL_MONO"],
+          "description": "Selected professional resume template."
+        },
+        "tailored": { "type": "boolean", "description": "Whether this resume was tailored for a specific role." },
+        "sourceResumeId": { "type": "string", "description": "Master resume ID if tailored." },
+        "targetCompany": { "type": "string", "description": "Target company name." },
+        "targetRole": { "type": "string", "description": "Target job title." },
+        "lastAtsScore": { "type": "integer", "description": "Most recent ATS compatibility score (-1 if unscanned)." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "fullName",
+        "headline",
+        "email",
+        "phone",
+        "location",
+        "links",
+        "summary",
+        "skills",
+        "experiences",
+        "education",
+        "certifications",
+        "templateId",
+        "tailored",
+        "sourceResumeId",
+        "targetCompany",
+        "targetRole",
+        "lastAtsScore",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CoverLetter": {
+      "title": "CoverLetter",
+      "description": "User-saved AI-drafted or edited cover letter.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "title": { "type": "string", "description": "Cover letter title." },
+        "resumeId": { "type": "string", "description": "Linked source resume ID." },
+        "company": { "type": "string", "description": "Target company name." },
+        "roleTitle": { "type": "string", "description": "Target role title." },
+        "tone": {
+          "type": "string",
+          "enum": ["EXECUTIVE", "MODERN", "WARM"],
+          "description": "Writing tone."
+        },
+        "recipientName": { "type": "string", "description": "Hiring manager or team name." },
+        "body": { "type": "string", "description": "Cover letter text body." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": [
+        "userId",
+        "title",
+        "resumeId",
+        "company",
+        "roleTitle",
+        "tone",
+        "recipientName",
+        "body",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AtsReport": {
+      "title": "AtsReport",
+      "description": "ATS compatibility scan report comparing a resume against a job description.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Owner Firebase Auth UID." },
+        "resumeId": { "type": "string", "description": "Evaluated resume document ID." },
+        "resumeTitle": { "type": "string", "description": "Evaluated resume title." },
+        "targetRole": { "type": "string", "description": "Target job title or label." },
+        "jobDescriptionExcerpt": { "type": "string", "description": "Short excerpt of scanned job description." },
+        "overallScore": { "type": "integer", "description": "Overall ATS compatibility score (0-100)." },
+        "keywordMatchScore": { "type": "integer", "description": "Keyword match sub-score (0-100)." },
+        "impactScore": { "type": "integer", "description": "Impact & measurable achievement sub-score (0-100)." },
+        "formattingScore": { "type": "integer", "description": "Structure & ATS formatting sub-score (0-100)." },
+        "matchedKeywords": { "type": "array", "description": "Keywords found in the resume." },
+        "missingKeywords": { "type": "array", "description": "Important job keywords missing from the resume." },
+        "strengths": { "type": "array", "description": "Strong points detected in the resume." },
+        "improvements": { "type": "array", "description": "Truthful, actionable ATS improvement suggestions." },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp on creation." },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp on last update." }
+      },
+      "required": [
+        "userId",
+        "resumeId",
+        "resumeTitle",
+        "targetRole",
+        "jobDescriptionExcerpt",
+        "overallScore",
+        "keywordMatchScore",
+        "impactScore",
+        "formattingScore",
+        "matchedKeywords",
+        "missingKeywords",
+        "strengths",
+        "improvements",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/resumes/{resumeId}": {
+      "schema": { "$ref": "#/entities/Resume" },
+      "description": "Private user resumes scoped by Firebase Auth UID."
+    },
+    "/users/{userId}/coverLetters/{letterId}": {
+      "schema": { "$ref": "#/entities/CoverLetter" },
+      "description": "Private user cover letters scoped by Firebase Auth UID."
+    },
+    "/users/{userId}/atsReports/{reportId}": {
+      "schema": { "$ref": "#/entities/AtsReport" },
+      "description": "Private user ATS compatibility reports scoped by Firebase Auth UID."
+    }
+  }
+}

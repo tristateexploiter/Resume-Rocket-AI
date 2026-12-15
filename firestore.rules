@@ -1,0 +1,194 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isBoundedString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidStringList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is string);
+    }
+
+    function isValidMapList(val, maxItems) {
+      return val is list && val.size() <= maxItems && (val.size() == 0 || val[0] is map);
+    }
+
+    function isValidResume(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.title, 1, 140) &&
+             isBoundedString(data.fullName, 0, 120) &&
+             isBoundedString(data.headline, 0, 160) &&
+             isBoundedString(data.email, 0, 160) &&
+             isBoundedString(data.phone, 0, 40) &&
+             isBoundedString(data.location, 0, 120) &&
+             isBoundedString(data.links, 0, 300) &&
+             isBoundedString(data.summary, 0, 2500) &&
+             isValidStringList(data.skills, 50) &&
+             isValidMapList(data.experiences, 20) &&
+             isValidMapList(data.education, 12) &&
+             isValidStringList(data.certifications, 25) &&
+             data.templateId in ['CLASSIC_EXECUTIVE', 'MODERN_SLATE', 'MINIMAL_MONO'] &&
+             data.tailored is bool &&
+             isBoundedString(data.sourceResumeId, 0, 128) &&
+             isBoundedString(data.targetCompany, 0, 120) &&
+             isBoundedString(data.targetRole, 0, 120) &&
+             data.lastAtsScore is int && data.lastAtsScore >= -1 && data.lastAtsScore <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCoverLetter(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.title, 1, 140) &&
+             isBoundedString(data.resumeId, 0, 128) &&
+             isBoundedString(data.company, 0, 120) &&
+             isBoundedString(data.roleTitle, 0, 120) &&
+             data.tone in ['EXECUTIVE', 'MODERN', 'WARM'] &&
+             isBoundedString(data.recipientName, 0, 120) &&
+             isBoundedString(data.body, 1, 12000) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAtsReport(data) {
+      return isBoundedString(data.userId, 1, 128) &&
+             isBoundedString(data.resumeId, 0, 128) &&
+             isBoundedString(data.resumeTitle, 1, 140) &&
+             isBoundedString(data.targetRole, 1, 140) &&
+             isBoundedString(data.jobDescriptionExcerpt, 0, 500) &&
+             data.overallScore is int && data.overallScore >= 0 && data.overallScore <= 100 &&
+             data.keywordMatchScore is int && data.keywordMatchScore >= 0 && data.keywordMatchScore <= 100 &&
+             data.impactScore is int && data.impactScore >= 0 && data.impactScore <= 100 &&
+             data.formattingScore is int && data.formattingScore >= 0 && data.formattingScore <= 100 &&
+             isValidStringList(data.matchedKeywords, 50) &&
+             isValidStringList(data.missingKeywords, 50) &&
+             isValidStringList(data.strengths, 20) &&
+             isValidStringList(data.improvements, 20) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/resumes/{resumeId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(resumeId);
+      allow create: if isOwner(userId) &&
+                       isValidId(resumeId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'fullName', 'headline', 'email', 'phone',
+                         'location', 'links', 'summary', 'skills', 'experiences',
+                         'education', 'certifications', 'templateId', 'tailored',
+                         'sourceResumeId', 'targetCompany', 'targetRole',
+                         'lastAtsScore', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'fullName', 'headline', 'email', 'phone',
+                         'location', 'links', 'summary', 'skills', 'experiences',
+                         'education', 'certifications', 'templateId', 'tailored',
+                         'sourceResumeId', 'targetCompany', 'targetRole',
+                         'lastAtsScore', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidResume(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(resumeId) &&
+                       isValidResume(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         incoming().diff(existing()).affectedKeys().hasOnly(['lastAtsScore', 'updatedAt']) ||
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'title', 'fullName', 'headline', 'email', 'phone', 'location',
+                           'links', 'summary', 'skills', 'experiences', 'education',
+                           'certifications', 'templateId', 'tailored', 'sourceResumeId',
+                           'targetCompany', 'targetRole', 'lastAtsScore', 'updatedAt'
+                         ])
+                       );
+      allow delete: if isOwner(userId) && isValidId(resumeId);
+    }
+
+    match /users/{userId}/coverLetters/{letterId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(letterId);
+      allow create: if isOwner(userId) &&
+                       isValidId(letterId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'title', 'resumeId', 'company', 'roleTitle',
+                         'tone', 'recipientName', 'body', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'title', 'resumeId', 'company', 'roleTitle',
+                         'tone', 'recipientName', 'body', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidCoverLetter(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(letterId) &&
+                       isValidCoverLetter(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'title', 'resumeId', 'company', 'roleTitle',
+                         'tone', 'recipientName', 'body', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(letterId);
+    }
+
+    match /users/{userId}/atsReports/{reportId} {
+      allow list: if isOwner(userId);
+      allow get: if isOwner(userId) && isValidId(reportId);
+      allow create: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'resumeId', 'resumeTitle', 'targetRole',
+                         'jobDescriptionExcerpt', 'overallScore', 'keywordMatchScore',
+                         'impactScore', 'formattingScore', 'matchedKeywords',
+                         'missingKeywords', 'strengths', 'improvements',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'resumeId', 'resumeTitle', 'targetRole',
+                         'jobDescriptionExcerpt', 'overallScore', 'keywordMatchScore',
+                         'impactScore', 'formattingScore', 'matchedKeywords',
+                         'missingKeywords', 'strengths', 'improvements',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidAtsReport(incoming());
+      allow update: if isOwner(userId) &&
+                       isValidId(reportId) &&
+                       isValidAtsReport(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'resumeTitle', 'targetRole', 'updatedAt'
+                       ]);
+      allow delete: if isOwner(userId) && isValidId(reportId);
+    }
+  }
+}
